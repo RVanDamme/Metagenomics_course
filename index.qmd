@@ -1,0 +1,80 @@
+---
+title: "Introduction to Metagenomics"
+---
+
+A one-week course on the analysis of microbial communities by sequencing: amplicon sequencing, shotgun
+metagenomics (read-based, and with assembly and binning), long reads and metatranscriptomics.
+
+The week has lectures and practicals for two and a half days, then an individual project.
+Each practical exists in two forms: a **local tutorial** on your laptop, and a **Galaxy tutorial** on
+[usegalaxy.eu](https://usegalaxy.eu). The whole class follows the same one; the teacher says which.
+
+## Start here
+
+1. [Setup](setup.qmd): install the tools on your laptop and create your Galaxy account. We do this together on Day 1.
+2. [Tutorials](#the-week): one page per practical.
+3. [Galaxy route](galaxy.qmd): the Galaxy tutorial that goes with each practical.
+4. [Slides](slides.qmd): the lectures.
+5. [Project](project.qmd): the project, the presentations and the grades.
+
+## The week {#the-week}
+
+Every day from 9:00 to 17:15, with breaks at 10:15–10:30, 12:30–13:30 (lunch) and 15:00–15:15.
+
+| When | Lectures | Practical |
+|---|---|---|
+| Day 1, morning | Welcome and a hands-on activity; Introduction to Galaxy; Introduction to metagenomics; Shotgun metagenomics I (assembly-free) | [Setup](setup.qmd) |
+| Day 1, afternoon | | [Read-based taxonomy](tutorials/d1-read-taxonomy.qmd) |
+| Day 2, morning | Discussion of Day 1; Shotgun metagenomics II (assembly and binning) | [Assembly and binning](tutorials/d2-assembly-binning.qmd) |
+| Day 2, afternoon | Amplicon sequencing | Amplicon sequencing: mothur on Galaxy, then [DADA2](tutorials/d2-amplicon-dada2.qmd) |
+| Day 3, morning | Metatranscriptomics; Ancient DNA; MUFFIN and hybrid workflows | Metatranscriptomics or Nanopore 16S, on Galaxy |
+| Day 3, afternoon | | [Project](project.qmd) |
+| Day 4 | The global presentation: summary of the week (morning) | Project |
+| Day 5 | Discussion (morning); presentations (early afternoon); course evaluation (late afternoon) | Project (morning) |
+
+The Galaxy tutorial of each practical is on the [Galaxy route](galaxy.qmd) page. The slides of each lecture are on the [Slides](slides.qmd) page.
+
+## Use of AI tools
+
+- **Tutorials:** not allowed. You follow the instructions and think about the questions yourself.
+- **Written report:** not allowed. The report is written by you.
+- **Project work:** allowed as a support, not to do the work for you.
+- **Presentation:** made by you. You may use AI to generate images.
+
+## Bibliography and resources
+
+Core Papers: 
+
+* [https://www.microbiologyresearch.org/content/journal/mgen/10.1099/mgen.0.000409](https://www.microbiologyresearch.org/content/journal/mgen/10.1099/mgen.0.000409)
+
+* [https://www.nature.com/articles/nbt.3935/figures/1](https://www.nature.com/articles/nbt.3935/figures/1)
+
+* [https://www.sciencedirect.com/topics/biochemistry-genetics-and-molecular-biology/metagenomics](https://www.sciencedirect.com/topics/biochemistry-genetics-and-molecular-biology/metagenomics)
+
+* [https://doi.org/10.1371/journal.pone.0057923](https://doi.org/10.1371/journal.pone.0057923)
+
+Additional read: 
+
+* [https://www.nature.com/articles/nbt.3935](https://www.nature.com/articles/nbt.3935)
+
+* [https://www.nature.com/articles/srep01968](https://www.nature.com/articles/srep01968)
+
+* [https://www.frontiersin.org/articles/10.3389/fmicb.2021.613791/full](https://www.frontiersin.org/articles/10.3389/fmicb.2021.613791/full)
+
+* [https://academic.oup.com/bib/article/22/6/bbab330/6358409](https://academic.oup.com/bib/article/22/6/bbab330/6358409)
+
+* [https://academic.oup.com/bib/article/21/2/584/5363831](https://academic.oup.com/bib/article/21/2/584/5363831)
+
+* [https://www.nature.com/articles/s42003-021-02510-6](https://www.nature.com/articles/s42003-021-02510-6)
+
+* [https://bmcbioinformatics.biomedcentral.com/articles/10.1186/s12859-020-03667-3](https://bmcbioinformatics.biomedcentral.com/articles/10.1186/s12859-020-03667-3)
+
+Tools:
+
+* MUFFIN: [https://github.com/RVanDamme/MUFFIN](https://github.com/RVanDamme/MUFFIN) & [https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1008716](https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1008716)
+
+* metaWRAP: [https://github.com/bxlab/metaWRAP](https://github.com/bxlab/metaWRAP) & [https://microbiomejournal.biomedcentral.com/articles/10.1186/s40168-018-0541-1](https://microbiomejournal.biomedcentral.com/articles/10.1186/s40168-018-0541-1)
+
+* Flye: [https://github.com/fenderglass/Flye](https://github.com/fenderglass/Flye) & [https://www.nature.com/articles/s41592-020-00971-x](https://www.nature.com/articles/s41592-020-00971-x)
+
+* Kraken2: [https://github.com/DerrickWood/kraken2](https://github.com/DerrickWood/kraken2) & [https://genomebiology.biomedcentral.com/articles/10.1186/s13059-019-1891-0](https://genomebiology.biomedcentral.com/articles/10.1186/s13059-019-1891-0)

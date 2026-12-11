@@ -1,7 +1,8 @@
 ---
-title: "Metabarcoding"
+title: "Day 2: amplicon sequencing with DADA2"
 author: "Hadrien Gourlé, modified by Renaud Van Damme"
-output: html_document
+# The course site shows the code without running it. Run the chunks yourself in RStudio.
+engine: markdown
 ---
 
 This tutorial is aimed at being a walkthrough of the DADA2 pipeline.
@@ -13,25 +14,27 @@ The advantages of the DADA2 method is described in the [paper](http://dx.doi.org
 
 ## Before Starting
 
-There are two ways to follow this tutorial: you can copy and paste all the codes blocks below in R directly, or you can download this document in the Rmarkdown format and execute the cells.
+There are two ways to follow this tutorial in RStudio:
 
-* [Link to the document in Rmarkdown](data/16S.Rmd)
+* copy and paste the code blocks below into R, one at a time; or
+* download [this page as a notebook](https://raw.githubusercontent.com/RVanDamme/Metagenomics_course/main/tutorials/d2-amplicon-dada2.qmd) (right-click, "Save link as"), open it in RStudio and run the chunks one by one.
 
 ## Install and Load Packages
 
-First install DADA2 and other necessary packages (line by line)
+This tutorial runs in RStudio, with **R 4.5 or newer**. Check your version with `R.version.string`.
+
+First install DADA2 and the other packages. Run the lines one by one. The installation takes several minutes. If R asks "Update all/some/none?", answer `n` (none).
 
 ```{r install_pkg}
 if (!require("BiocManager", quietly = TRUE))
     install.packages("BiocManager")
-# BiocManager::install(c("dada2","phyloseq","DECIPHER"))
-# install.packages('ggplot2')
-# install.packages('phangorn')
-# BiocManager::install(c("GenomicRanges"))
-# BiocManager::install(c("DelayedArray"))
+BiocManager::install(c("dada2", "phyloseq", "DECIPHER"))
+install.packages(c("ggplot2", "phangorn"))
 ```
 
-Now load the packages and verify you have the correct DADA2 version
+`BiocManager` installs the version of DADA2 that belongs to your version of R: DADA2 1.38 with R 4.5, DADA2 1.40 with R 4.6. This tutorial was tested with DADA2 1.38.
+
+Now load the packages and look at your DADA2 version. Write it down: it is part of your methods
 
 ```{r load_pkg}
 library(dada2)
@@ -44,19 +47,41 @@ packageVersion('dada2')
 
 ## Download the Data
 
-You will also need to download the data, as well as the SILVA database
+You will also need to download the data, as well as the SILVA database.
+The downloads are done from R, so this works the same way on Windows, macOS and Linux.
+The files are saved in the working directory of R. Keep the work of this tutorial in one folder, as for the other tutorials:
 
-```{bash download, results='hide'}
-wget http://www.mothur.org/w/images/d/d6/MiSeqSOPData.zip
-unzip MiSeqSOPData.zip
-rm -r __MACOSX/
-cd MiSeq_SOP
-wget https://zenodo.org/record/824551/files/silva_nr_v128_train_set.fa.gz
-wget https://zenodo.org/record/824551/files/silva_species_assignment_v128.fa.gz
-cd ..
+1. Create a folder for this tutorial, for example `mag2026/d2_amplicon` in your Documents.
+2. If you use the notebook: save it in this folder and open it from there. R then works in this folder.
+3. If you copy and paste the code: in RStudio, choose this folder with the menu Session, Set Working Directory, Choose Directory.
+
+Check where R works with `getwd()`.
+
+```{r download}
+# large files: allow up to 10 minutes per download
+options(timeout = 600)
+
+# the MiSeq SOP data (37 MB)
+download.file('https://mothur.s3.us-east-2.amazonaws.com/wiki/miseqsopdata.zip',
+              'miseqsopdata.zip', mode = 'wb')
+# check that the download is complete:
+# the result must be 98144f5057628139271d94612bb27d96
+tools::md5sum('miseqsopdata.zip')
+unzip('miseqsopdata.zip')
+
+# the SILVA reference files (release 138.2), placed in the data folder
+# 140 MB and 70 MB: this can take a few minutes
+download.file('https://zenodo.org/records/14169026/files/silva_nr99_v138.2_toGenus_trainset.fa.gz',
+              'MiSeq_SOP/silva_nr99_v138.2_toGenus_trainset.fa.gz', mode = 'wb')
+download.file('https://zenodo.org/records/14169026/files/silva_v138.2_assignSpecies.fa.gz',
+              'MiSeq_SOP/silva_v138.2_assignSpecies.fa.gz', mode = 'wb')
+# check the downloads: the results must be
+# 1764e2a36b4500ccb1c7d5261948a414 and 62fd939bd1aa9832d2089847f9f0b87d
+tools::md5sum(c('MiSeq_SOP/silva_nr99_v138.2_toGenus_trainset.fa.gz',
+                'MiSeq_SOP/silva_v138.2_assignSpecies.fa.gz'))
 ```
 
-Back in R, check that you have downloaded the data
+Then check that you have downloaded the data
 
 ```{r ckeck_data_download}
 path <- 'MiSeq_SOP'
@@ -215,16 +240,55 @@ head(track)
 
 We kept the majority of our reads!
 
+## Check the Result with the Mock Community
+
+One of the samples, `Mock`, is not a mouse sample. It is a **mock community**: a mix of about 20 known bacterial strains, prepared in the laboratory and sequenced together with the real samples. We know what it contains, so we can check what our analysis does.
+
+The file `HMP_MOCK.v35.fasta` of the data folder contains the true sequences of these strains.
+
+```{r mock_check}
+# the sequence variants found in the Mock sample
+mock_asvs <- seq_table_nochim['Mock', ]
+mock_asvs <- sort(mock_asvs[mock_asvs > 0], decreasing=TRUE)
+length(mock_asvs)
+
+# how many of them are exactly identical to a true sequence?
+mock_ref <- getSequences(file.path(path, 'HMP_MOCK.v35.fasta'))
+is_exact <- sapply(names(mock_asvs),
+                   function(x) any(grepl(x, mock_ref, fixed=TRUE)))
+sum(is_exact)
+
+# how many reads are in sequence variants that match no true sequence?
+sum(mock_asvs[!is_exact])
+```
+
+::: {.callout-tip title="Question" icon=false}
+How many sequence variants did DADA2 find in the mock community? How many are exact matches to a true sequence? What does this tell you about the errors that remain after the whole analysis?
+:::
+
+::: {.callout-tip title="Question" icon=false}
+A mock community can show two kinds of problems: sequences that should not be there, and strains that are missing. Which of the two did we check here? How would you check the other one?
+:::
+
 ## Assign Taxonomy
 
-Now we assign taxonomy to our sequences using the SILVA database
+Now we assign taxonomy to our sequences using the [SILVA](https://www.arb-silva.de) database, release 138.2.
+The first step compares each sequence with the reference and gives a name down to the genus. The second step adds a species name only when the sequence is exactly identical to a reference sequence.
+
+::: {.callout-warning}
+This step needs about 5 GB of memory and takes a few minutes. RStudio runs on your own system, not in WSL. On a Windows laptop with 8 GB, first give the memory of WSL back to Windows: close the Ubuntu terminals and run `wsl --shutdown` in PowerShell. Close the other programs too.
+:::
 
 ```{r assign_taxonomy}
 taxa <- assignTaxonomy(seq_table_nochim,
-                       'MiSeq_SOP/silva_nr_v128_train_set.fa.gz',
+                       'MiSeq_SOP/silva_nr99_v138.2_toGenus_trainset.fa.gz',
                        multithread=TRUE)
-taxa <- addSpecies(taxa, 'MiSeq_SOP/silva_species_assignment_v128.fa.gz')
+taxa <- addSpecies(taxa, 'MiSeq_SOP/silva_v138.2_assignSpecies.fa.gz')
 ```
+
+::: {.callout-note}
+The names depend on the release of the database. SILVA 138.2 uses the current names of the phyla, the same as the Kraken 2 database of Day 1: *Bacillota* (before: Firmicutes), *Bacteroidota* (Bacteroidetes), *Pseudomonadota* (Proteobacteria), *Actinomycetota* (Actinobacteria). Older tutorials and papers, and the Galaxy version of this tutorial (SILVA 132), show the old names for the same organisms.
+:::
 
 for inspecting the classification
 
@@ -241,12 +305,13 @@ DADA2 is reference-free so we have to build the tree ourselves
 We first align our sequences
 
 ```{r align_seq}
-sequences <- getSequences(seq_table)
+# use the table without chimeras: a chimera is not a real sequence and has no place in the tree
+sequences <- getSequences(seq_table_nochim)
 names(sequences) <- sequences  # this propagates to the tip labels of the tree
 alignment <- AlignSeqs(DNAStringSet(sequences), anchor=NA)
 ```
 
-Then we build a neighbour-joining tree then fit a maximum likelihood tree using the neighbour-joining tree as a starting point
+Then we build a neighbour-joining tree then fit a maximum likelihood tree using the neighbour-joining tree as a starting point. This is the longest step of the tutorial: about 5 to 10 minutes.
 
 ```{r build_tree}
 phang_align <- phyDat(as(alignment, 'matrix'), type='DNA')
@@ -280,17 +345,21 @@ physeq <- phyloseq(otu_table(seq_table_nochim, taxa_are_rows=FALSE),
                    sample_data(sample_data),
                    tax_table(taxa),
                    phy_tree(fitGTR$tree))
-# remove mock sample
+# remove the mock sample: we have used it above, it is not part of the mouse experiment
 physeq <- prune_samples(sample_names(physeq) != 'Mock', physeq)
 physeq
 ```
 
-Let's look at the alpha diversity of our samples
+Let's look at the alpha diversity of our samples: the number of sequence variants observed in each sample (`Observed`) and the Shannon index, which also takes into account how evenly the reads are spread over the variants.
 
 ```{r plot_alpha}
-plot_richness(physeq, x='day', measures=c('Shannon', 'Fisher'), color='when') +
+plot_richness(physeq, x='day', measures=c('Observed', 'Shannon'), color='when') +
     theme_minimal()
 ```
+
+::: {.callout-note}
+Other richness measures, such as Chao1, ACE or Fisher's alpha, estimate the number of unseen variants from the variants that were seen only once (singletons). DADA2 removes singletons, because it cannot tell them from errors. So these measures have no meaning on a DADA2 table: do not use them here. This is also why `plot_richness` prints a warning about singletons: with DADA2 data, the warning is expected.
+:::
 
 No obvious differences. Let's look at ordination methods (beta diversity)
 
@@ -299,16 +368,16 @@ We can perform an MDS with euclidean distance (mathematically equivalent to a PC
 ```{r plot_euclidean}
 ord <- ordinate(physeq, 'MDS', 'euclidean')
 plot_ordination(physeq, ord, type='samples', color='when',
-                title='PCA of the samples from the MiSeq SOP') +
+                title='MDS (PCoA) with Euclidean distance, MiSeq SOP samples') +
     theme_minimal()
 ```
 
-now with the Bray-Curtis distance
+now with the Bray-Curtis distance, and another ordination method (NMDS). This plot is **not** a PCA: its axes have no unit, only the distances between the points matter.
 
 ```{r plot_bray}
 ord <- ordinate(physeq, 'NMDS', 'bray')
 plot_ordination(physeq, ord, type='samples', color='when',
-                title='PCA of the samples from the MiSeq SOP') +
+                title='NMDS with Bray-Curtis distance, MiSeq SOP samples') +
     theme_minimal()
 ```
 
@@ -325,10 +394,14 @@ plot_bar(physeq_top20, x='day', fill='Family') +
     theme_minimal()
 ```
 
-We can place them in a tree
+We can place the sequences of one phylum, here the Bacteroidota, in a tree
 
 ```{r plot_tree}
-bacteroidetes <- subset_taxa(physeq, Phylum %in% c('Bacteroidetes'))
-plot_tree(bacteroidetes, ladderize='left', size='abundance',
+bacteroidota <- subset_taxa(physeq, Phylum %in% c('Bacteroidota'))
+plot_tree(bacteroidota, ladderize='left', size='abundance',
           color='when', label.tips='Family')
 ```
+
+::: {.callout-note title="Credits"}
+This tutorial is shared teaching material, co-developed with Hadrien Gourlé. It started from his tutorial [Metabarcoding](https://github.com/HadrienG/tutorials/blob/master/docs/16S.md). See [Licence and credits](../ATTRIBUTION.md).
+:::
