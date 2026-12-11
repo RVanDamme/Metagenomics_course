@@ -1,13 +1,12 @@
 # Builds the Quarto site and publishes it to GitHub Pages.
-# It runs on every push to main, and to Upgrade while the update is being previewed
-# (remove "Upgrade" from the list below after the merge).
+# It runs on every push to main.
 # One-time setup in the repository: Settings -> Pages -> Source: "Deploy from a branch",
 # branch "gh-pages", folder "/ (root)".
 name: Publish site
 
 on:
   push:
-    branches: [main, Upgrade]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
