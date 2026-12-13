@@ -197,7 +197,7 @@ Linux and Windows (WSL) users have nothing to do here: Prokka and Bracken are in
 
 2. Click the verification link you will receive by email.
 
-3. Go to this [https://usegalaxy.eu/join-training/heh-mag2025/](https://usegalaxy.eu/join-training/heh-mag2025/) to join our training session. 
+3. Go to this [https://usegalaxy.eu/join-training/heh-mag2026/](https://usegalaxy.eu/join-training/heh-mag2026/) to join our training session. 
 It should say you successfully registered in heh-mag2025
 
 ![Galaxy4](figures/Galaxy4.png)
